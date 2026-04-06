@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taskflow-django
+  labels:
+    app: taskflow-django
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: taskflow-django
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: taskflow-django
+    spec:
+      containers:
+        - name: taskflow
+          image: IMAGE_PLACEHOLDER        # replaced by Jenkins sed command
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DEBUG
+              value: "False"
+            - name: ALLOWED_HOSTS
+              value: "localhost,127.0.0.1,0.0.0.0"
+            - name: DJANGO_SECRET_KEY
+              value: "change-me-use-a-k8s-secret-in-production"
+          livenessProbe:
+            httpGet:
+              path: /health/
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /health/
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "300m"
